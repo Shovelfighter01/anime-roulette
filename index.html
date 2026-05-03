@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anime Roulette</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c26;
+    --border: rgba(255,255,255,0.07);
+    --accent: #e8ff47;
+    --accent2: #ff4757;
+    --text: #f0f0f0;
+    --muted: rgba(240,240,240,0.4);
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+  .container { width: 100%; max-width: 520px; }
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 64px;
+    line-height: 0.9;
+    margin-bottom: 8px;
+  }
+  h1 span { color: var(--accent); }
+  .subtitle { font-size: 14px; color: var(--muted); font-weight: 300; margin-bottom: 1.5rem; }
+
+  /* Toggle */
+  .toggle-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1.25rem;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .toggle { position: relative; width: 38px; height: 22px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; inset: 0;
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: 999px; cursor: pointer; transition: background 0.2s;
+  }
+  .toggle-slider::before {
+    content: ''; position: absolute;
+    width: 16px; height: 16px; left: 3px; top: 2.5px;
+    background: var(--muted); border-radius: 50%; transition: transform 0.2s, background 0.2s;
+  }
+  .toggle input:checked + .toggle-slider { background: var(--accent); border-color: var(--accent); }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(16px); background: #0a0a0f; }
+  .toggle-label { font-size: 14px; flex: 1; }
+  .toggle-count { font-size: 12px; color: var(--muted); }
+
+  /* Filter sections */
+  .filter-block {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 1.25rem;
+  }
+  .filter-label {
+    font-size: 11px; font-weight: 500; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 10px; display: block;
+  }
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .pill {
+    font-size: 12px; font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 0.5px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .pill:hover { border-color: rgba(232,255,71,0.3); color: var(--text); }
+  .pill.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0a0a0f;
+  }
+
+  /* Spin button */
+  .spin-btn {
+    width: 100%; padding: 18px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px; letter-spacing: 0.08em;
+    background: var(--accent); color: #0a0a0f;
+    border: none; border-radius: var(--radius);
+    cursor: pointer; transition: transform 0.1s, opacity 0.15s;
+    margin-bottom: 1.5rem;
+  }
+  .spin-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .spin-btn:active { transform: scale(0.98); }
+  .spin-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
+
+  /* Slot */
+  .slot-machine {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    min-height: 160px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 2rem 1.5rem;
+    overflow: hidden; transition: border-color 0.3s;
+  }
+  .slot-machine.lit { border-color: rgba(232,255,71,0.3); }
+  .slot-inner { text-align: center; width: 100%; }
+  .result-tag {
+    display: inline-block; font-size: 10px; font-weight: 500;
+    letter-spacing: 0.15em; text-transform: uppercase;
+    color: #0a0a0f; background: var(--accent);
+    padding: 3px 10px; border-radius: 999px; margin-bottom: 14px;
+  }
+  .result-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px; letter-spacing: 0.03em; line-height: 1.05;
+    margin-bottom: 8px;
+  }
+  .result-meta {
+    font-size: 12px; color: var(--muted); margin-bottom: 14px;
+  }
+  .result-link a {
+    font-size: 13px; color: var(--accent); text-decoration: none;
+    border-bottom: 0.5px solid rgba(232,255,71,0.3); padding-bottom: 1px;
+  }
+  .result-link a:hover { border-color: var(--accent); }
+  .no-link { font-size: 13px; color: var(--muted); }
+  .placeholder { font-size: 15px; color: var(--muted); font-weight: 300; }
+  .spin-strip {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px; letter-spacing: 0.03em; color: var(--text);
+  }
+  footer { margin-top: 1.5rem; text-align: center; font-size: 11px; color: var(--muted); }
+  .loading { font-size: 14px; color: var(--muted); text-align: center; padding: 2rem 0; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .fade-in { animation: fadeIn 0.3s ease forwards; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Anime<br><span>Roulette</span></h1>
+  <p class="subtitle">Can't decide? Let fate handle it.</p>
+
+  <div id="loading" class="loading">Loading your list...</div>
+  <div id="main" style="display:none">
+
+    <!-- Unwatched toggle -->
+    <div class="toggle-wrap">
+      <label class="toggle">
+        <input type="checkbox" id="unwatched-toggle" checked>
+        <div class="toggle-slider"></div>
+      </label>
+      <span class="toggle-label">Unwatched only</span>
+      <span class="toggle-count" id="count-badge"></span>
+    </div>
+
+    <!-- Genre filter -->
+    <div class="filter-block">
+      <span class="filter-label">Genre</span>
+      <div class="pill-row" id="genre-pills"></div>
+    </div>
+
+    <!-- Season filter -->
+    <div class="filter-block">
+      <span class="filter-label">Length</span>
+      <div class="pill-row" id="season-pills">
+        <div class="pill active" data-season="any">Any</div>
+        <div class="pill" data-season="1">1 Season</div>
+        <div class="pill" data-season="multi">Multi-Season</div>
+      </div>
+    </div>
+
+    <button class="spin-btn" id="spin-btn">SPIN</button>
+
+    <div class="slot-machine" id="slot-machine">
+      <div class="slot-inner" id="slot-inner">
+        <div class="placeholder">Press spin and let fate decide.</div>
+      </div>
+    </div>
+
+    <footer id="footer"></footer>
+  </div>
+</div>
+
+<script>
+const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRjBFfvgtQDkfPMpa4x86TNqOX4TfiWCTGxeGMtkrV5N8jEHsO_vn4s6hWgQFV1VXEee_FNOjO1bycY/pub?gid=1386834576&single=true&output=csv';
+
+let ALL_TITLES = [];
+let activeGenres = new Set();
+let activeSeason = 'any';
+let spinning = false;
+
+// CSV parser that handles quoted fields
+function parseCSV(text) {
+  const rows = [];
+  const lines = text.split('\n');
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    const row = [];
+    let inQuotes = false, cur = '';
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i+1] === '"') { cur += '"'; i++; }
+        else inQuotes = !inQuotes;
+      } else if (ch === ',' && !inQuotes) {
+        row.push(cur.trim()); cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+    row.push(cur.trim());
+    rows.push(row);
+  }
+  return rows;
+}
+
+async function loadData() {
+  try {
+    const res = await fetch(CSV_URL);
+    const text = await res.text();
+    const rows = parseCSV(text);
+
+    ALL_TITLES = [];
+    for (const row of rows) {
+      // Skip header rows and empty rows
+      const title = row[1] ? row[1].trim() : '';
+      if (!title || title.toLowerCase() === 'title') continue;
+
+      const watchedRaw = (row[0] || '').trim().toUpperCase();
+      const watched = watchedRaw === 'TRUE' || watchedRaw === '1' || watchedRaw === 'YES';
+      const link = (row[2] || '').trim();
+      const genreRaw = (row[5] || '').trim();
+      const seasonsRaw = (row[6] || '').trim();
+
+      const genres = genreRaw
+        ? genreRaw.split(',').map(g => g.trim()).filter(Boolean)
+        : [];
+      const seasons = parseInt(seasonsRaw) || 0;
+
+      ALL_TITLES.push({ watched, title, link, genres, seasons });
+    }
+
+    buildGenrePills();
+    setupSeasonPills();
+    updateCount();
+
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('main').style.display = 'block';
+
+    const watched = ALL_TITLES.filter(t => t.watched).length;
+    document.getElementById('footer').textContent =
+      ALL_TITLES.length + ' titles · ' + watched + ' watched';
+
+  } catch (e) {
+    document.getElementById('loading').textContent = 'Failed to load — check your connection.';
+  }
+}
+
+function buildGenrePills() {
+  const genreSet = new Set();
+  for (const t of ALL_TITLES) {
+    for (const g of t.genres) if (g) genreSet.add(g);
+  }
+  const sorted = [...genreSet].sort();
+  const container = document.getElementById('genre-pills');
+  container.innerHTML = '';
+
+  // "All" pill
+  const allPill = document.createElement('div');
+  allPill.className = 'pill active';
+  allPill.textContent = 'All';
+  allPill.dataset.genre = 'all';
+  allPill.addEventListener('click', () => {
+    activeGenres.clear();
+    document.querySelectorAll('#genre-pills .pill').forEach(p => p.classList.remove('active'));
+    allPill.classList.add('active');
+    updateCount();
+  });
+  container.appendChild(allPill);
+
+  for (const genre of sorted) {
+    const pill = document.createElement('div');
+    pill.className = 'pill';
+    pill.textContent = genre;
+    pill.dataset.genre = genre;
+    pill.addEventListener('click', () => {
+      const allP = container.querySelector('[data-genre="all"]');
+      if (activeGenres.has(genre)) {
+        activeGenres.delete(genre);
+        pill.classList.remove('active');
+        if (activeGenres.size === 0) allP.classList.add('active');
+      } else {
+        activeGenres.add(genre);
+        pill.classList.add('active');
+        allP.classList.remove('active');
+      }
+      updateCount();
+    });
+    container.appendChild(pill);
+  }
+}
+
+function setupSeasonPills() {
+  document.querySelectorAll('#season-pills .pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('#season-pills .pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      activeSeason = pill.dataset.season;
+      updateCount();
+    });
+  });
+}
+
+function getPool() {
+  const unwatchedOnly = document.getElementById('unwatched-toggle').checked;
+  return ALL_TITLES.filter(t => {
+    if (unwatchedOnly && t.watched) return false;
+    if (activeGenres.size > 0 && !t.genres.some(g => activeGenres.has(g))) return false;
+    if (activeSeason === '1' && t.seasons !== 1) return false;
+    if (activeSeason === 'multi' && t.seasons <= 1) return false;
+    return true;
+  });
+}
+
+function updateCount() {
+  const pool = getPool();
+  document.getElementById('count-badge').textContent = pool.length + ' titles';
+}
+
+function cleanTitle(t) {
+  return t.replace(/\s*\(.*?\)/gi, '').trim();
+}
+
+function isURL(s) {
+  return s && (s.startsWith('http://') || s.startsWith('https://'));
+}
+
+function showResult(item) {
+  const display = cleanTitle(item.title);
+  const note = item.title !== display ? item.title.match(/\(.*?\)/i)?.[0] || '' : '';
+  let linkHTML = '';
+  if (isURL(item.link)) {
+    linkHTML = '<a href="' + item.link + '" target="_blank">Watch now →</a>';
+  } else if (item.link) {
+    linkHTML = '<span class="no-link">Watch on: ' + item.link + '</span>';
+  } else {
+    linkHTML = '<span class="no-link">No link — check the sheet</span>';
+  }
+
+  const metaParts = [];
+  if (item.genres.length) metaParts.push(item.genres.join(', '));
+  if (item.seasons === 1) metaParts.push('1 Season');
+  else if (item.seasons > 1) metaParts.push(item.seasons + ' Seasons');
+
+  document.getElementById('slot-inner').innerHTML =
+    '<div class="fade-in">' +
+    '<div class="result-tag">Tonight\'s Pick</div>' +
+    '<div class="result-title">' + display + '</div>' +
+    (note ? '<div style="font-size:12px;color:var(--muted);margin-bottom:6px;">' + note + '</div>' : '') +
+    (metaParts.length ? '<div class="result-meta">' + metaParts.join(' · ') + '</div>' : '') +
+    '<div class="result-link">' + linkHTML + '</div>' +
+    '</div>';
+  document.getElementById('slot-machine').classList.add('lit');
+}
+
+function spin() {
+  if (spinning) return;
+  const pool = getPool();
+  if (!pool.length) {
+    document.getElementById('slot-inner').innerHTML = '<div class="placeholder">Nothing in the pool — try adjusting your filters.</div>';
+    return;
+  }
+  spinning = true;
+  const btn = document.getElementById('spin-btn');
+  btn.disabled = true;
+  btn.textContent = 'SPINNING...';
+  const picked = pool[Math.floor(Math.random() * pool.length)];
+  const fake = [...ALL_TITLES].sort(() => Math.random() - 0.5);
+  let ticks = 0;
+  const total = 22;
+  function tick() {
+    const progress = ticks / total;
+    const delay = 50 + (260 - 50) * (progress * progress * progress);
+    const f = fake[ticks % fake.length];
+    document.getElementById('slot-inner').innerHTML =
+      '<div class="spin-strip" style="opacity:' + (0.4 + 0.6 * progress) + '">' + cleanTitle(f.title) + '</div>';
+    document.getElementById('slot-machine').classList.remove('lit');
+    ticks++;
+    if (ticks <= total) { setTimeout(tick, delay); }
+    else {
+      showResult(picked);
+      spinning = false;
+      btn.disabled = false;
+      btn.textContent = 'SPIN AGAIN';
+    }
+  }
+  tick();
+}
+
+document.getElementById('spin-btn').addEventListener('click', spin);
+document.getElementById('unwatched-toggle').addEventListener('change', updateCount);
+
+loadData();
+</script>
+</body>
+</html>
